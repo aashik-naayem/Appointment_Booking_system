@@ -1,11 +1,17 @@
 import Stripe from "stripe";
 import { SubscriptionPlan } from "@bookflow/database";
 
-export const stripe = new Stripe(process.env["STRIPE_SECRET_KEY"]!, {
-  // apiVersion omitted on purpose: the SDK pins the version it was typed against,
-  // so it can never drift out of sync with the installed `stripe` package.
-  typescript: true,
-});
+let stripeClient: Stripe | null = null;
+
+// Created on first use, so `next build` does not need STRIPE_SECRET_KEY
+export function getStripe(): Stripe {
+  if (!stripeClient) {
+    const key = process.env["STRIPE_SECRET_KEY"];
+    if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
+    stripeClient = new Stripe(key, { typescript: true });
+  }
+  return stripeClient;
+}
 
 // ============================================================
 // PLAN CONFIGURATION
@@ -67,7 +73,7 @@ export async function createStripeCustomer(
   name: string,
   metadata?: Record<string, string>,
 ) {
-  return stripe.customers.create({ email, name, metadata });
+  return getStripe().customers.create({ email, name, metadata });
 }
 
 export async function createCheckoutSession({
@@ -85,7 +91,7 @@ export async function createCheckoutSession({
   successUrl: string;
   cancelUrl: string;
 }) {
-  return stripe.checkout.sessions.create({
+  return getStripe().checkout.sessions.create({
     customer: stripeCustomerId,
     mode: "subscription",
     payment_method_types: ["card"],
@@ -103,7 +109,7 @@ export async function createCheckoutSession({
 }
 
 export async function createBillingPortalSession(customerId: string, returnUrl: string) {
-  return stripe.billingPortal.sessions.create({
+  return getStripe().billingPortal.sessions.create({
     customer: customerId,
     return_url: returnUrl,
   });
@@ -120,7 +126,7 @@ export async function createPaymentIntent({
   customerId?: string;
   metadata?: Record<string, string>;
 }) {
-  return stripe.paymentIntents.create({
+  return getStripe().paymentIntents.create({
     amount,
     currency,
     customer: customerId,
@@ -130,7 +136,11 @@ export async function createPaymentIntent({
 }
 
 export function constructWebhookEvent(payload: Buffer, signature: string): Stripe.Event {
-  return stripe.webhooks.constructEvent(payload, signature, process.env["STRIPE_WEBHOOK_SECRET"]!);
+  return getStripe().webhooks.constructEvent(
+    payload,
+    signature,
+    process.env["STRIPE_WEBHOOK_SECRET"]!,
+  );
 }
 
 export function getPlanFromPriceId(priceId: string): SubscriptionPlan | null {
