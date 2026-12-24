@@ -44,7 +44,7 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 type Props = {
-  tenant: Tenant;
+  tenant: Serialized<Tenant>;
   user: { id: string; name: string | null; role: UserRole };
 };
 
