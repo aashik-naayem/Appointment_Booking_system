@@ -23,8 +23,8 @@ export default function OnboardingPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   // Business form
-  const businessForm = useForm<CreateTenantInput>({
-    resolver: zodResolver(createTenantSchema),
+  const businessForm = useForm<Omit<CreateTenantInput, "slug">>({
+  resolver: zodResolver(createTenantSchema.omit({ slug: true })),
     defaultValues: {
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       country: "US",
@@ -43,7 +43,7 @@ export default function OnboardingPage() {
     resolver: zodResolver(createStaffSchema),
   });
 
-  const handleBusinessSubmit = async (data: CreateTenantInput) => {
+  const handleBusinessSubmit = async (data: Omit<CreateTenantInput, "slug">) => {
     setIsLoading(true);
     try {
       const slug = slugify(data.name, { lower: true, strict: true });

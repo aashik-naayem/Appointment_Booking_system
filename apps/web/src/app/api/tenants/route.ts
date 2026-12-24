@@ -84,13 +84,6 @@ export async function POST(request: NextRequest) {
             enabled: true,
             hoursBeforeReminder: 24,
           },
-          {
-            tenantId: newTenant.id,
-            type: "BOOKING_REMINDER",
-            channel: "EMAIL",
-            enabled: true,
-            hoursBeforeReminder: 2,
-          },
           { tenantId: newTenant.id, type: "BOOKING_CANCELLATION", channel: "EMAIL", enabled: true },
           { tenantId: newTenant.id, type: "STAFF_NEW_BOOKING", channel: "EMAIL", enabled: true },
         ],
