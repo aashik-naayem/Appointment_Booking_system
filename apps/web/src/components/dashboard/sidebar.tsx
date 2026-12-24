@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
 import type { Tenant } from "@bookflow/database";
+import type { Serialized } from "@/lib/utils/serialize";
 import type { UserRole } from "@bookflow/database";
 import {
   LayoutDashboard,
