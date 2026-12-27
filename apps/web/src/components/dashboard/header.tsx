@@ -3,7 +3,7 @@
 import { signOut } from "next-auth/react";
 import { useTheme } from "next-themes";
 import type { Tenant } from "@bookflow/database";
-import type { Serialized } from "@/lib/utils/serialize"
+import type { Serialized } from "@/lib/utils/serialize";
 import type { UserRole } from "@bookflow/database";
 import { Moon, Sun, Bell, LogOut, User, Settings, ChevronDown } from "lucide-react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";

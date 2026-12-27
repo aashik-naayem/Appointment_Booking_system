@@ -29,6 +29,12 @@ const nextConfig: NextConfig = {
   },
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../../"),
+  outputFileTracingIncludes: {
+    "/**": [
+      "./src/generated/client/libquery_engine-rhel-openssl-3.0.x.so.node",
+      "./src/generated/client/schema.prisma",
+    ],
+  },
   transpilePackages: ["@bookflow/database"],
   serverExternalPackages: ["@prisma/client", "prisma", "bcryptjs"],
   async headers() {

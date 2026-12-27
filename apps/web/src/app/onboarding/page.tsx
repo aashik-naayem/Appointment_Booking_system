@@ -24,7 +24,7 @@ export default function OnboardingPage() {
 
   // Business form
   const businessForm = useForm<Omit<CreateTenantInput, "slug">>({
-  resolver: zodResolver(createTenantSchema.omit({ slug: true })),
+    resolver: zodResolver(createTenantSchema.omit({ slug: true })),
     defaultValues: {
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       country: "US",
