@@ -14,6 +14,7 @@ export async function GET(_request: NextRequest) {
         services: {
           include: { service: { select: { id: true, name: true } } },
         },
+        workingHours: true,
         _count: {
           select: {
             appointments: {
