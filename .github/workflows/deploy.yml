@@ -30,6 +30,7 @@ jobs:
         working-directory: packages/database
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.PRODUCTION_DIRECT_URL || secrets.PRODUCTION_DATABASE_URL }}
 
       - name: Notify Sentry of deployment
         uses: getsentry/action-release@v1

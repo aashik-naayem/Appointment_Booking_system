@@ -61,6 +61,7 @@ jobs:
 
     env:
       DATABASE_URL: "postgresql://bookflow:bookflow@localhost:5432/bookflow_test"
+      DIRECT_URL: "postgresql://bookflow:bookflow@localhost:5432/bookflow_test"
       NEXTAUTH_SECRET: "test-secret-at-least-32-characters-long"
       ENCRYPTION_KEY: "test-encryption-key-32chars-long!!"
       NEXTAUTH_URL: "http://localhost:3000"
@@ -170,6 +171,7 @@ jobs:
 
     env:
       DATABASE_URL: "postgresql://bookflow:bookflow@localhost:5432/bookflow_e2e"
+      DIRECT_URL: "postgresql://bookflow:bookflow@localhost:5432/bookflow_e2e"
       NEXTAUTH_SECRET: "e2e-test-secret-at-least-32-chars-long"
       NEXTAUTH_URL: "http://localhost:3000"
       NEXT_PUBLIC_APP_URL: "http://localhost:3000"

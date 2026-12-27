@@ -1,5 +1,5 @@
 // BookFlow - Prisma schema (full: 22 models, matches migration 20261010200930_init)
-// Generated client lives in packages/database/src/generated/client
+// Generated client is provided by @prisma/client.
 
 generator client {
   provider      = "prisma-client-js"
