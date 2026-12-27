@@ -22,9 +22,7 @@ jobs:
       # Migrations run first, so the new code never meets an outdated database
       - name: Run Prisma migrations
         run: |
-          chmod +x ../../node_modules/.bin/prisma
-          npx --yes prisma@5.22.0 migrate deploy --schema=prisma/schema.prisma
-        working-directory: packages/database
+          npx --yes --package=prisma@5.22.0 node ./node_modules/prisma/build/index.js migrate deploy --schema=packages/database/prisma/schema.prisma
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
           DIRECT_URL: ${{ secrets.PRODUCTION_DIRECT_URL }}
