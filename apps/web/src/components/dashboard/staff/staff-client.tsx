@@ -43,7 +43,7 @@ export function StaffClient({ initialStaff, services, tenantId }: Props) {
 
   const form = useForm<CreateStaffInput>({
     resolver: zodResolver(createStaffSchema),
-    defaultValues: { commission: 0 },
+    defaultValues: { commission: 0, serviceIds: [] },
   });
 
   const createMutation = useMutation({
@@ -241,8 +241,16 @@ export function StaffClient({ initialStaff, services, tenantId }: Props) {
                       >
                         <input
                           type="checkbox"
-                          value={svc.id}
-                          {...form.register("serviceIds")}
+                          checked={(form.watch("serviceIds") ?? []).includes(svc.id)}
+                          onChange={(e) => {
+                            const current = form.getValues("serviceIds") ?? [];
+                            form.setValue(
+                              "serviceIds",
+                              e.target.checked
+                                ? [...current, svc.id]
+                                : current.filter((id) => id !== svc.id),
+                            );
+                          }}
                           className="rounded"
                         />
                         {svc.name}
