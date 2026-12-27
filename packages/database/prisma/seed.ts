@@ -19,7 +19,7 @@ import {
   DayOfWeek,
   NotificationType,
   NotificationChannel,
-} from "../src/generated/client";
+} from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { addDays, addHours, startOfDay, setHours, setMinutes, subDays } from "date-fns";
 

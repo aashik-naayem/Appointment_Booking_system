@@ -29,9 +29,6 @@ const nextConfig: NextConfig = {
   },
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../../"),
-  outputFileTracingIncludes: {
-    "/**": ["./src/generated/client/*.node", "./src/generated/client/schema.prisma"],
-  },
   transpilePackages: ["@bookflow/database"],
   serverExternalPackages: ["@prisma/client", "prisma", "bcryptjs"],
   async headers() {
