@@ -20,12 +20,12 @@ jobs:
       - uses: actions/checkout@v4
 
       # Migrations run first, so the new code never meets an outdated database
-      - name: Run production migrations
-        run: npx prisma@5.22.0 migrate deploy
+      - name: Run Prisma migrations
+        run: npx --yes prisma@5.22.0 migrate deploy --schema=prisma/schema.prisma
         working-directory: packages/database
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
-          DIRECT_URL: ${{ secrets.PRODUCTION_DIRECT_URL || secrets.PRODUCTION_DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.PRODUCTION_DIRECT_URL }}
 
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
