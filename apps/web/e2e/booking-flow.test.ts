@@ -15,11 +15,33 @@
  *   11. Verify customer history
  */
 
-import { test, expect } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 import { registerUser, completOnboarding, TEST_SERVICE, TEST_STAFF } from "./helpers";
 import { format, addDays } from "date-fns";
 
-// These tests run in sequence — share state via the storageState
+// Playwright normally gives every test a fresh, logged-out browser. These tests build on each
+// other (register once, then use the same account), so they all share ONE page and run in order.
+let sharedPage: Page;
+
+const test = base.extend({
+  page: async ({}, use) => {
+    await use(sharedPage);
+  },
+});
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async ({ browser }) => {
+  // Same default as playwright.config.ts (a manually created page does not inherit it)
+  const baseURL = process.env["PLAYWRIGHT_BASE_URL"] ?? "http://localhost:3000";
+  const context = await browser.newContext({ baseURL });
+  sharedPage = await context.newPage();
+});
+
+test.afterAll(async () => {
+  await sharedPage.context().close();
+});
+
 let tenantSlug = "";
 let appointmentId = "";
 let customerEmail = `e2e-customer-${Date.now()}@example.com`;
