@@ -29,12 +29,8 @@ const nextConfig: NextConfig = {
   },
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../../"),
-  // Make sure the Prisma query engine is shipped with every serverless function on Vercel
   outputFileTracingIncludes: {
-    "/**": [
-      "../../packages/database/src/generated/client/libquery_engine-rhel-openssl-3.0.x.so.node",
-      "../../packages/database/src/generated/client/schema.prisma",
-    ],
+    "/**": ["./src/generated/client/*.node", "./src/generated/client/schema.prisma"],
   },
   transpilePackages: ["@bookflow/database"],
   serverExternalPackages: ["@prisma/client", "prisma", "bcryptjs"],
