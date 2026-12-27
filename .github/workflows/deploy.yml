@@ -19,15 +19,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
       # Migrations run first, so the new code never meets an outdated database
-      - name: Run Prisma migrations
-        run: |
-          PRISMA_CLI_DIR="$(mktemp -d)"
-          npm install --prefix "$PRISMA_CLI_DIR" --no-save --no-package-lock prisma@5.22.0
-          node "$PRISMA_CLI_DIR/node_modules/prisma/build/index.js" migrate deploy --schema=packages/database/prisma/schema.prisma
+      - name: Run production migrations
+        run: npx prisma migrate deploy --schema packages/database/prisma/schema.prisma
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
-          DIRECT_URL: ${{ secrets.PRODUCTION_DIRECT_URL }}
+          DIRECT_URL: ${{ secrets.PRODUCTION_DIRECT_URL || secrets.PRODUCTION_DATABASE_URL }}
 
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
