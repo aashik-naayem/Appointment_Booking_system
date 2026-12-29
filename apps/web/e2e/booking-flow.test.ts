@@ -88,7 +88,20 @@ test("03 – Add a staff member", async ({ page }) => {
   const modal = page.locator(".fixed.inset-0").last();
   await modal.locator('input[placeholder="Jane Smith"]').fill(TEST_STAFF.name);
   await modal.locator('input[type="email"]').fill(TEST_STAFF.email);
+
+  // Wait for the API call, so a failure says WHY (form blocked, 4xx, 5xx) instead of "not visible"
+  const responsePromise = page
+    .waitForResponse((r) => r.url().includes("/api/staff") && r.request().method() === "POST", {
+      timeout: 8_000,
+    })
+    .catch(() => null);
   await modal.locator('button:has-text("Add Staff")').last().click();
+  const response = await responsePromise;
+
+  if (!response) {
+    throw new Error(`The form sent no request. Visible modal text:\n${await modal.innerText()}`);
+  }
+  expect(response.status(), `POST /api/staff answered: ${await response.text()}`).toBe(201);
 
   await expect(page.locator(`text=${TEST_STAFF.name}`)).toBeVisible({ timeout: 8_000 });
 });
