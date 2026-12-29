@@ -156,9 +156,9 @@ test("06 – Customer completes a booking", async ({ page }) => {
   // Step 3: Select date (pick tomorrow's date button)
   await page.waitForSelector('button:has-text("Continue to Review"), .grid', { timeout: 5_000 });
 
-  // Click first available date button (tomorrow)
+  // Click tomorrow's date button (index 0 is today, index 1 is tomorrow)
   const dateBtns = page.locator(".grid button").filter({ hasNotText: "Continue" });
-  await dateBtns.first().click();
+  await dateBtns.nth(1).click();
 
   // Wait for time slots to load and click first available
   await page.waitForSelector(".grid button:not([disabled])", { timeout: 10_000 });
