@@ -3,8 +3,18 @@ import { apiSuccess, apiCreated, apiError, handleApiError } from "@/lib/utils/ap
 import { requireAuth } from "@/lib/permissions";
 import { prisma } from "@bookflow/database";
 import { createTenantSchema, updateTenantSchema } from "@/lib/validations/tenant";
-import { UserRole } from "@bookflow/database";
+import { DayOfWeek, UserRole } from "@bookflow/database";
 import slugify from "slugify";
+
+const ALL_DAYS: DayOfWeek[] = [
+  DayOfWeek.SUNDAY,
+  DayOfWeek.MONDAY,
+  DayOfWeek.TUESDAY,
+  DayOfWeek.WEDNESDAY,
+  DayOfWeek.THURSDAY,
+  DayOfWeek.FRIDAY,
+  DayOfWeek.SATURDAY,
+];
 
 // POST /api/tenants — Create a new tenant (for onboarding)
 export async function POST(request: NextRequest) {
@@ -52,25 +62,15 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      // Create default business hours (Mon-Fri 9am-5pm)
-      const defaultHours = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"].map((day) => ({
-        tenantId: newTenant.id,
-        dayOfWeek: day as "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY",
-        startTime: "09:00",
-        endTime: "17:00",
-        isOpen: true,
-      }));
-
-      const weekendHours = ["SATURDAY", "SUNDAY"].map((day) => ({
-        tenantId: newTenant.id,
-        dayOfWeek: day as "SATURDAY" | "SUNDAY",
-        startTime: "09:00",
-        endTime: "17:00",
-        isOpen: false,
-      }));
-
       await tx.businessHours.createMany({
-        data: [...defaultHours, ...weekendHours],
+        data: ALL_DAYS.map((dayOfWeek) => ({
+          tenantId: newTenant.id,
+          dayOfWeek,
+          startTime: "09:00",
+          endTime: "17:00",
+          isOpen: true,
+        })),
+        skipDuplicates: true,
       });
 
       // Create default notification preferences

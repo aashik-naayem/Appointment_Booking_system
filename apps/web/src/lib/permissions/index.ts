@@ -6,7 +6,7 @@
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@bookflow/database";
-import { UserRole, type Tenant, type User } from "@bookflow/database";
+import { AppointmentStatus, UserRole, type Tenant, type User } from "@bookflow/database";
 import { redirect } from "next/navigation";
 
 // ============================================================
@@ -251,13 +251,30 @@ export async function checkBookingLimit(tenantId: string): Promise<{
   current: number;
   limit: number | null;
 }> {
+  const defaultFreePlanBookingLimit = 100;
   const subscription = await prisma.subscription.findUnique({
     where: { tenantId },
     select: { plan: true, status: true, maxBookings: true, bookingsThisMonth: true },
   });
 
   if (!subscription) {
-    return { allowed: false, current: 0, limit: 0 };
+    const now = new Date();
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    const current = await prisma.appointment.count({
+      where: {
+        tenantId,
+        createdAt: { gte: monthStart, lt: nextMonthStart },
+        status: { not: AppointmentStatus.CANCELLED },
+        deletedAt: null,
+      },
+    });
+
+    return {
+      allowed: current < defaultFreePlanBookingLimit,
+      current,
+      limit: defaultFreePlanBookingLimit,
+    };
   }
 
   const isActive = ["ACTIVE", "TRIALING"].includes(subscription.status);
@@ -268,7 +285,7 @@ export async function checkBookingLimit(tenantId: string): Promise<{
   const limit = subscription.maxBookings;
   const current = subscription.bookingsThisMonth;
 
-  if (limit === null) {
+  if (limit === null || !Number.isFinite(limit)) {
     return { allowed: true, current, limit: null };
   }
 

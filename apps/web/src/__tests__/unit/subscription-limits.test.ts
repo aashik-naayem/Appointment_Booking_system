@@ -9,12 +9,16 @@ import { SubscriptionPlan, SubscriptionStatus } from "@bookflow/database";
 const mockPrismaSubscription = vi.hoisted(() => ({
   findUnique: vi.fn(),
 }));
+const mockPrismaAppointment = vi.hoisted(() => ({
+  count: vi.fn(),
+}));
 
 vi.mock("@bookflow/database", async () => {
   const actual = await vi.importActual<typeof import("@bookflow/database")>("@bookflow/database");
   return {
     ...actual,
     prisma: {
+      appointment: mockPrismaAppointment,
       subscription: mockPrismaSubscription,
     },
   };
@@ -95,10 +99,30 @@ describe("checkBookingLimit", () => {
     expect(result.allowed).toBe(true);
   });
 
-  it("blocks when no subscription found", async () => {
+  it("allows bookings under the default free-plan limit when no subscription exists", async () => {
     mockPrismaSubscription.findUnique.mockResolvedValueOnce(null);
+    mockPrismaAppointment.count.mockResolvedValueOnce(99);
     const result = await checkBookingLimit("tenant-1");
-    expect(result.allowed).toBe(false);
+    expect(result).toEqual({ allowed: true, current: 99, limit: 100 });
+  });
+
+  it("blocks bookings at the default free-plan limit when no subscription exists", async () => {
+    mockPrismaSubscription.findUnique.mockResolvedValueOnce(null);
+    mockPrismaAppointment.count.mockResolvedValueOnce(100);
+    const result = await checkBookingLimit("tenant-1");
+    expect(result).toEqual({ allowed: false, current: 100, limit: 100 });
+  });
+
+  it("treats an infinite configured limit as unlimited", async () => {
+    mockPrismaSubscription.findUnique.mockResolvedValueOnce({
+      plan: SubscriptionPlan.PRO,
+      status: SubscriptionStatus.ACTIVE,
+      maxBookings: Infinity,
+      bookingsThisMonth: 999,
+    });
+    const result = await checkBookingLimit("tenant-1");
+    expect(result.allowed).toBe(true);
+    expect(result.limit).toBeNull();
   });
 });
 

@@ -21,15 +21,13 @@ import {
   DayOfWeek,
 } from "@bookflow/database";
 import {
+  addDays,
   addMinutes,
+  format,
+  getDay,
   isAfter,
   isBefore,
   isEqual,
-  parseISO,
-  format,
-  getDay,
-  addDays,
-  isSameDay,
 } from "date-fns";
 import { toZonedTime, fromZonedTime } from "date-fns-tz";
 import { redis } from "@/lib/db/redis";
@@ -157,13 +155,10 @@ async function computeAvailableSlots({
   const { date, staffId } = query;
   const now = new Date();
 
-  // Parse date in the business timezone
-  const targetDate = parseISO(date); // YYYY-MM-DD
-  const zonedDate = toZonedTime(targetDate, timezone);
-
-  // Convert to UTC for DB queries
+  // Convert the requested business-calendar day to UTC for DB queries.
   const dayStartUTC = fromZonedTime(`${date}T00:00:00.000`, timezone);
   const dayEndUTC = fromZonedTime(`${date}T23:59:59.999`, timezone);
+  const zonedDate = toZonedTime(dayStartUTC, timezone);
 
   // Check if date is within the allowed booking window
   const bookingWindowEnd = addDays(now, tenant.bookingWindowDays);

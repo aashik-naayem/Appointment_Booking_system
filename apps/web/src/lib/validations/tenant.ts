@@ -1,5 +1,18 @@
 import { z } from "zod";
 
+const timezoneSchema = z.string().refine(
+  (timezone) => {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: timezone });
+      return true;
+    } catch (error) {
+      if (error instanceof RangeError) return false;
+      throw error;
+    }
+  },
+  { message: "Timezone must be a valid IANA timezone" },
+);
+
 export const createTenantSchema = z.object({
   name: z.string().min(2, "Business name must be at least 2 characters").max(100),
   slug: z
@@ -8,7 +21,7 @@ export const createTenantSchema = z.object({
     .max(50)
     .regex(/^[a-z0-9-]+$/, "URL slug can only contain lowercase letters, numbers, and hyphens"),
   description: z.string().max(500).optional(),
-  timezone: z.string().default("UTC"),
+  timezone: timezoneSchema.default("UTC"),
   currency: z.string().length(3).default("USD"),
   email: z.string().email().optional().or(z.literal("")),
   phone: z.string().optional(),

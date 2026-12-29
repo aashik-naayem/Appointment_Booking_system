@@ -164,6 +164,12 @@ describe("createTenantSchema", () => {
     expect(createTenantSchema.safeParse(valid).success).toBe(true);
   });
 
+  it("rejects an invalid timezone", () => {
+    expect(createTenantSchema.safeParse({ ...valid, timezone: "Not/A-Timezone" }).success).toBe(
+      false,
+    );
+  });
+
   it("rejects slug with uppercase", () => {
     expect(createTenantSchema.safeParse({ ...valid, slug: "Janes-Salon" }).success).toBe(false);
   });

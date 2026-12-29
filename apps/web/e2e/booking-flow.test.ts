@@ -15,12 +15,13 @@
  *   11. Verify customer history
  */
 
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Page, type BrowserContext } from "@playwright/test";
 import { registerUser, completOnboarding, TEST_SERVICE, TEST_STAFF } from "./helpers";
 import { format, addDays } from "date-fns";
 
 // Playwright normally gives every test a fresh, logged-out browser. These tests build on each
 // other (register once, then use the same account), so they all share ONE page and run in order.
+let sharedContext: BrowserContext | undefined;
 let sharedPage: Page;
 
 const test = base.extend({
@@ -34,12 +35,12 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async ({ browser }) => {
   // Same default as playwright.config.ts (a manually created page does not inherit it)
   const baseURL = process.env["PLAYWRIGHT_BASE_URL"] ?? "http://localhost:3000";
-  const context = await browser.newContext({ baseURL });
-  sharedPage = await context.newPage();
+  sharedContext = await browser.newContext({ baseURL });
+  sharedPage = await sharedContext.newPage();
 });
 
 test.afterAll(async () => {
-  await sharedPage.context().close();
+  await sharedContext?.close();
 });
 
 let tenantSlug = "";
@@ -88,6 +89,7 @@ test("03 – Add a staff member", async ({ page }) => {
   const modal = page.locator(".fixed.inset-0").last();
   await modal.locator('input[placeholder="Jane Smith"]').fill(TEST_STAFF.name);
   await modal.locator('input[type="email"]').fill(TEST_STAFF.email);
+  await modal.getByRole("checkbox", { name: TEST_SERVICE.name }).check();
 
   // Wait for the API call, so a failure says WHY (form blocked, 4xx, 5xx) instead of "not visible"
   const responsePromise = page
@@ -153,17 +155,30 @@ test("06 – Customer completes a booking", async ({ page }) => {
     await anyStaffButton.click();
   }
 
-  // Step 3: Select date (pick tomorrow's date button)
-  await page.waitForSelector('button:has-text("Continue to Review"), .grid', { timeout: 5_000 });
+  // Step 3: Select tomorrow's date and wait for availability response
+  const dateGrid = page.locator(".grid").first();
+  const tomorrowBtn = dateGrid.getByRole("button").nth(1);
 
-  // Click tomorrow's date button (index 0 is today, index 1 is tomorrow)
-  const dateBtns = page.locator(".grid button").filter({ hasNotText: "Continue" });
-  await dateBtns.nth(1).click();
+  const [slotsResponse] = await Promise.all([
+    page.waitForResponse(
+      (res) => res.url().includes("/api/availability") && res.request().method() === "GET",
+      { timeout: 10_000 },
+    ),
+    tomorrowBtn.click(),
+  ]);
 
-  // Wait for time slots to load and click first available
-  await page.waitForSelector(".grid button:not([disabled])", { timeout: 10_000 });
-  const slotBtns = page.locator("button").filter({ hasText: /^\d{2}:\d{2}$/ });
-  const firstSlot = slotBtns.first();
+  expect(
+    slotsResponse.ok(),
+    `GET /api/availability failed: ${slotsResponse.status()}`,
+  ).toBeTruthy();
+
+  const payload = (await slotsResponse.json()) as { data?: unknown[] };
+  expect(
+    Array.isArray(payload.data) && payload.data.length > 0,
+    `GET /api/availability returned no slots for tomorrow: ${JSON.stringify(payload)}`,
+  ).toBeTruthy();
+
+  const firstSlot = page.getByRole("button", { name: /^\d{2}:\d{2}$/ }).first();
   await expect(firstSlot).toBeVisible({ timeout: 10_000 });
   await firstSlot.click();
 
@@ -174,12 +189,26 @@ test("06 – Customer completes a booking", async ({ page }) => {
   await page.click('button:has-text("Continue to Review")');
 
   // Step 5: Confirm booking
-  await expect(page.locator('h2:has-text("Review & Confirm")')).toBeVisible();
-  await expect(page.locator(`text=${TEST_SERVICE.name}`)).toBeVisible();
-  await page.click('button:has-text("Confirm Booking")');
+  await expect(page.getByRole("heading", { name: "Review & Confirm" })).toBeVisible();
+  await expect(page.getByText(TEST_SERVICE.name)).toBeVisible();
+
+  const [bookingResponse] = await Promise.all([
+    page.waitForResponse(
+      (res) => res.url().includes("/api/appointments") && res.request().method() === "POST",
+      { timeout: 15_000 },
+    ),
+    page.getByRole("button", { name: "Confirm Booking" }).click(),
+  ]);
+
+  expect(
+    bookingResponse.status(),
+    `POST /api/appointments failed (${bookingResponse.status()}): ${await bookingResponse.text()}`,
+  ).toBe(201);
 
   // Success
-  await expect(page.locator('h2:has-text("Booking Confirmed")')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: /Booking Confirmed/i })).toBeVisible({
+    timeout: 15_000,
+  });
   const refLocator = page.locator("p.font-mono");
   await expect(refLocator).toBeVisible();
   const ref = await refLocator.textContent();
@@ -262,16 +291,12 @@ test("11 – Can update business hours", async ({ page }) => {
   await page.goto("/settings");
   await page.click('button:has-text("Business Hours")');
 
-  // Toggle Sunday to open
+  // Ensure Sunday remains open
   const sundayRow = page.locator("div", { hasText: "Sunday" }).first();
   const sundayCheckbox = sundayRow.locator('input[type="checkbox"]').first();
   const isChecked = await sundayCheckbox.isChecked();
 
-  if (!isChecked) {
-    await sundayCheckbox.check();
-  } else {
-    await sundayCheckbox.uncheck();
-  }
+  if (!isChecked) await sundayCheckbox.check();
 
   await page.click('button:has-text("Save Hours")');
   await expect(page.locator("text=Business hours updated")).toBeVisible({ timeout: 5_000 });
