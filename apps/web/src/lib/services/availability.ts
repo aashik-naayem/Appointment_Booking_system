@@ -21,8 +21,6 @@ import {
   DayOfWeek,
 } from "@bookflow/database";
 import {
-  startOfDay,
-  endOfDay,
   addMinutes,
   isAfter,
   isBefore,
@@ -162,12 +160,10 @@ async function computeAvailableSlots({
   // Parse date in the business timezone
   const targetDate = parseISO(date); // YYYY-MM-DD
   const zonedDate = toZonedTime(targetDate, timezone);
-  const dayStart = startOfDay(zonedDate);
-  const dayEnd = endOfDay(zonedDate);
 
   // Convert to UTC for DB queries
-  const dayStartUTC = fromZonedTime(dayStart, timezone);
-  const dayEndUTC = fromZonedTime(dayEnd, timezone);
+  const dayStartUTC = fromZonedTime(`${date}T00:00:00.000`, timezone);
+  const dayEndUTC = fromZonedTime(`${date}T23:59:59.999`, timezone);
 
   // Check if date is within the allowed booking window
   const bookingWindowEnd = addDays(now, tenant.bookingWindowDays);
@@ -181,7 +177,7 @@ async function computeAvailableSlots({
   if (!businessHours || !businessHours.isOpen) return [];
 
   // 2. Check holidays
-  const isHoliday = await checkHoliday(tenant.id, zonedDate);
+  const isHoliday = await checkHoliday(tenant.id, date);
   if (isHoliday) return [];
 
   // 3. Get staff to check
@@ -226,19 +222,9 @@ async function computeAvailableSlots({
       orderBy: { startTime: "asc" },
     });
 
-    // Parse work start/end in timezone
-    const [startHour, startMin] = workStart.split(":").map(Number);
-    const [endHour, endMin] = workEnd.split(":").map(Number);
-
-    const workStartDateTime = new Date(zonedDate);
-    workStartDateTime.setHours(startHour!, startMin!, 0, 0);
-
-    const workEndDateTime = new Date(zonedDate);
-    workEndDateTime.setHours(endHour!, endMin!, 0, 0);
-
-    // Convert to UTC
-    const workStartUTC = fromZonedTime(workStartDateTime, timezone);
-    const workEndUTC = fromZonedTime(workEndDateTime, timezone);
+    // Construct wall-clock values directly, then convert them to UTC.
+    const workStartUTC = fromZonedTime(`${date}T${workStart}:00`, timezone);
+    const workEndUTC = fromZonedTime(`${date}T${workEnd}:00`, timezone);
 
     // Generate slots at interval matching service duration
     let slotStart = workStartUTC;
@@ -352,9 +338,9 @@ async function getStaffWorkingHours(staffId: string, dayOfWeek: DayOfWeek) {
   return hours?.isWorking ? hours : null;
 }
 
-async function checkHoliday(tenantId: string, date: Date): Promise<boolean> {
-  const startOfTargetDay = startOfDay(date);
-  const endOfTargetDay = endOfDay(date);
+async function checkHoliday(tenantId: string, date: string): Promise<boolean> {
+  const startOfTargetDay = new Date(`${date}T00:00:00.000Z`);
+  const endOfTargetDay = new Date(`${date}T23:59:59.999Z`);
 
   const holiday = await prisma.holiday.findFirst({
     where: {
