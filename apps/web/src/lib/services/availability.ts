@@ -20,15 +20,7 @@ import {
   AppointmentStatus,
   DayOfWeek,
 } from "@bookflow/database";
-import {
-  addDays,
-  addMinutes,
-  format,
-  getDay,
-  isAfter,
-  isBefore,
-  isEqual,
-} from "date-fns";
+import { addDays, addMinutes, format, getDay, isAfter, isBefore, isEqual } from "date-fns";
 import { toZonedTime, fromZonedTime } from "date-fns-tz";
 import { redis } from "@/lib/db/redis";
 
