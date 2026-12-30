@@ -222,10 +222,16 @@ test("07 – Appointment appears in dashboard", async ({ page }) => {
   await expect(page.locator("text=E2E Customer")).toBeVisible({ timeout: 10_000 });
   await expect(page.locator(`text=${TEST_SERVICE.name}`)).toBeVisible();
 
-  // The detail page /appointments/[id] does not exist yet. Add the "View Details" step back
-  // once it is built.
   const row = page.locator("tr", { hasText: "E2E Customer" }).first();
   await expect(row).toBeVisible();
+
+  // Open the detail page from the row menu
+  await row.locator("button").last().click();
+  await page.locator(".absolute.right-0").locator('a:has-text("View Details")').click();
+
+  await expect(page).toHaveURL(/\/appointments\/.+/);
+  await expect(page.getByRole("heading", { name: "Appointment details" })).toBeVisible();
+  await expect(page.getByText(customerEmail)).toBeVisible();
 });
 
 // ============================================================
@@ -254,10 +260,13 @@ test("09 – Customer record shows booking history", async ({ page }) => {
   await page.goto("/customers");
   await page.fill('[placeholder="Search customers..."]', "E2E Customer");
 
-  // The profile page /customers/[id] does not exist yet, so check the list row instead.
-  const row = page.locator("tr", { hasText: "E2E Customer" }).first();
-  await expect(row).toBeVisible({ timeout: 5_000 });
-  await expect(row).toContainText(customerEmail);
+  await expect(page.locator("text=E2E Customer")).toBeVisible({ timeout: 5_000 });
+  await page.click('a:has-text("E2E Customer"), tr:has-text("E2E Customer") td:first-child a');
+
+  // Customer profile page: name, contact details and booking history
+  await expect(page.getByRole("heading", { name: "E2E Customer" })).toBeVisible();
+  await expect(page.getByText(customerEmail)).toBeVisible();
+  await expect(page.getByRole("link", { name: "View", exact: true })).toBeVisible();
 });
 
 // ============================================================
