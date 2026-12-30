@@ -43,9 +43,9 @@ vi.mock("@/lib/integrations/stripe", () => ({
     BUSINESS: { monthly: "price_biz_m", yearly: "price_biz_y" },
   },
   PLAN_LIMITS: {
-    STARTER: { maxStaff: 1, maxBookingsPerMonth: 50 },
-    PRO: { maxStaff: null, maxBookingsPerMonth: null },
-    BUSINESS: { maxStaff: null, maxBookingsPerMonth: null },
+    STARTER: { maxStaff: 8, maxBookingsPerMonth: 50 },
+    PRO: { maxStaff: 10, maxBookingsPerMonth: null },
+    BUSINESS: { maxStaff: 15, maxBookingsPerMonth: null },
   },
   getPlanFromPriceId: (priceId: string) => {
     const map: Record<string, string> = {
@@ -103,7 +103,7 @@ describe("processStripeWebhook – subscription.created", () => {
     expect(call.where.tenantId).toBe("tenant-test");
     expect(call.create.plan).toBe(SubscriptionPlan.STARTER);
     expect(call.create.status).toBe(SubscriptionStatus.ACTIVE);
-    expect(call.create.maxStaff).toBe(1);
+    expect(call.create.maxStaff).toBe(8);
     expect(call.create.maxBookings).toBe(50);
   });
 
@@ -122,7 +122,7 @@ describe("processStripeWebhook – subscription.created", () => {
 
     const call = mockSubscription.upsert.mock.calls[0]![0];
     expect(call.update.plan).toBe(SubscriptionPlan.PRO);
-    expect(call.update.maxStaff).toBeNull(); // unlimited
+    expect(call.update.maxStaff).toBe(10);
     expect(call.update.maxBookings).toBeNull();
   });
 

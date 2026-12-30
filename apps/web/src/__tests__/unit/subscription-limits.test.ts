@@ -12,6 +12,9 @@ const mockPrismaSubscription = vi.hoisted(() => ({
 const mockPrismaAppointment = vi.hoisted(() => ({
   count: vi.fn(),
 }));
+const mockPrismaStaff = vi.hoisted(() => ({
+  count: vi.fn(),
+}));
 
 vi.mock("@bookflow/database", async () => {
   const actual = await vi.importActual<typeof import("@bookflow/database")>("@bookflow/database");
@@ -19,13 +22,15 @@ vi.mock("@bookflow/database", async () => {
     ...actual,
     prisma: {
       appointment: mockPrismaAppointment,
+      staff: mockPrismaStaff,
       subscription: mockPrismaSubscription,
     },
   };
 });
 
 // Import after mocking
-const { checkBookingLimit, checkSubscriptionFeature } = await import("@/lib/permissions");
+const { checkBookingLimit, checkStaffLimit, checkSubscriptionFeature } =
+  await import("@/lib/permissions");
 
 describe("checkBookingLimit", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -167,5 +172,54 @@ describe("checkSubscriptionFeature", () => {
       status: SubscriptionStatus.PAST_DUE,
     });
     expect(await checkSubscriptionFeature("t1", "sms")).toBe(false);
+  });
+});
+
+describe("checkStaffLimit", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  function setup(
+    subscription: { plan: SubscriptionPlan; status: SubscriptionStatus } | null,
+    staffCount: number,
+  ) {
+    mockPrismaSubscription.findUnique.mockResolvedValueOnce(subscription);
+    mockPrismaStaff.count.mockResolvedValueOnce(staffCount);
+  }
+
+  it("free plan (no subscription) allows staff up to 5 in total", async () => {
+    setup(null, 4);
+    expect(await checkStaffLimit("t1")).toEqual({ allowed: true, current: 4, limit: 5 });
+  });
+
+  it("free plan blocks the 6th staff member", async () => {
+    setup(null, 5);
+    expect(await checkStaffLimit("t1")).toEqual({ allowed: false, current: 5, limit: 5 });
+  });
+
+  it.each([
+    [SubscriptionPlan.STARTER, 8],
+    [SubscriptionPlan.PRO, 10],
+    [SubscriptionPlan.BUSINESS, 15],
+  ] as const)("%s plan allows %i staff in total", async (plan, limit) => {
+    setup({ plan, status: SubscriptionStatus.ACTIVE }, limit - 1);
+    expect(await checkStaffLimit("t1")).toEqual({ allowed: true, current: limit - 1, limit });
+
+    setup({ plan, status: SubscriptionStatus.ACTIVE }, limit);
+    expect(await checkStaffLimit("t1")).toEqual({ allowed: false, current: limit, limit });
+  });
+
+  it("uses the plan limit during a trial", async () => {
+    setup({ plan: SubscriptionPlan.STARTER, status: SubscriptionStatus.TRIALING }, 7);
+    expect(await checkStaffLimit("t1")).toEqual({ allowed: true, current: 7, limit: 8 });
+  });
+
+  it("falls back to the free limit when the subscription is cancelled", async () => {
+    setup({ plan: SubscriptionPlan.PRO, status: SubscriptionStatus.CANCELED }, 5);
+    expect(await checkStaffLimit("t1")).toEqual({ allowed: false, current: 5, limit: 5 });
+  });
+
+  it("falls back to the free limit when the subscription is past due", async () => {
+    setup({ plan: SubscriptionPlan.BUSINESS, status: SubscriptionStatus.PAST_DUE }, 3);
+    expect(await checkStaffLimit("t1")).toEqual({ allowed: true, current: 3, limit: 5 });
   });
 });

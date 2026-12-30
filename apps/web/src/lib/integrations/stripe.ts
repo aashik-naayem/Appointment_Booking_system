@@ -17,14 +17,18 @@ export function getStripe(): Stripe {
 // PLAN CONFIGURATION
 // ============================================================
 
+// Staff limits are TOTAL caps per plan (not added together).
+// A business without an active paid plan or trial uses FREE_PLAN_MAX_STAFF.
+export const FREE_PLAN_MAX_STAFF = 5;
+
 export const PLAN_LIMITS = {
   [SubscriptionPlan.STARTER]: {
-    maxStaff: 1,
+    maxStaff: 8,
     maxBookingsPerMonth: 50,
     features: ["email_reminders", "basic_analytics"],
   },
   [SubscriptionPlan.PRO]: {
-    maxStaff: null, // unlimited
+    maxStaff: 10,
     maxBookingsPerMonth: null,
     features: [
       "email_reminders",
@@ -35,7 +39,7 @@ export const PLAN_LIMITS = {
     ],
   },
   [SubscriptionPlan.BUSINESS]: {
-    maxStaff: null,
+    maxStaff: 15,
     maxBookingsPerMonth: null,
     features: [
       "email_reminders",

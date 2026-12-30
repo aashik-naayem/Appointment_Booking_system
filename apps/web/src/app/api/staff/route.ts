@@ -1,6 +1,6 @@
 import { type NextRequest } from "next/server";
 import { apiSuccess, apiCreated, apiError, handleApiError } from "@/lib/utils/api";
-import { requireTenant, requireRole, checkSubscriptionFeature } from "@/lib/permissions";
+import { requireTenant, requireRole, checkStaffLimit } from "@/lib/permissions";
 import { prisma, UserRole } from "@bookflow/database";
 import { createStaffSchema } from "@/lib/validations/staff";
 
@@ -38,16 +38,13 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) as unknown;
     const input = createStaffSchema.parse(body);
 
-    // Check staff limit based on subscription
-    const unlimited = await checkSubscriptionFeature(ctx.tenant.id, "unlimited_staff");
-    if (!unlimited) {
-      const staffCount = await prisma.staff.count({
-        where: { tenantId: ctx.tenant.id, status: "ACTIVE", deletedAt: null },
-      });
-      // Starter plan: max 1 staff
-      if (staffCount >= 1) {
-        return apiError("Your plan allows a maximum of 1 staff member. Upgrade to add more.", 403);
-      }
+    // Check the staff limit of the current plan (free plan, trial or paid)
+    const staffLimit = await checkStaffLimit(ctx.tenant.id);
+    if (!staffLimit.allowed) {
+      return apiError(
+        `Your plan allows a maximum of ${staffLimit.limit} staff members. Upgrade to add more.`,
+        403,
+      );
     }
 
     const { serviceIds, ...staffData } = input;

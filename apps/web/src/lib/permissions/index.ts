@@ -209,17 +209,12 @@ export async function requireOwnedResource<T extends { tenantId: string }>(
 // ============================================================
 
 import { SubscriptionPlan } from "@bookflow/database";
+import { FREE_PLAN_MAX_STAFF, PLAN_LIMITS } from "@/lib/integrations/stripe";
 
 export async function checkSubscriptionFeature(
   tenantId: string,
   feature:
-    | "sms"
-    | "whatsapp"
-    | "advanced_analytics"
-    | "custom_branding"
-    | "api_access"
-    | "white_label"
-    | "unlimited_staff",
+    "sms" | "whatsapp" | "advanced_analytics" | "custom_branding" | "api_access" | "white_label",
 ): Promise<boolean> {
   const subscription = await prisma.subscription.findUnique({
     where: { tenantId },
@@ -240,7 +235,6 @@ export async function checkSubscriptionFeature(
     custom_branding: [SubscriptionPlan.PRO, SubscriptionPlan.BUSINESS],
     api_access: [SubscriptionPlan.BUSINESS],
     white_label: [SubscriptionPlan.BUSINESS],
-    unlimited_staff: [SubscriptionPlan.PRO, SubscriptionPlan.BUSINESS],
   };
 
   return featureMatrix[feature].includes(plan);
@@ -294,6 +288,30 @@ export async function checkBookingLimit(tenantId: string): Promise<{
     current,
     limit,
   };
+}
+
+/**
+ * How many staff members may this business have (total), and how many does it have now?
+ * Active paid plan or trial -> the plan's limit. Anything else -> the free plan's limit.
+ */
+export async function checkStaffLimit(tenantId: string): Promise<{
+  allowed: boolean;
+  current: number;
+  limit: number;
+}> {
+  const subscription = await prisma.subscription.findUnique({
+    where: { tenantId },
+    select: { plan: true, status: true },
+  });
+
+  const hasPaidAccess = subscription && ["ACTIVE", "TRIALING"].includes(subscription.status);
+  const limit = hasPaidAccess ? PLAN_LIMITS[subscription.plan].maxStaff : FREE_PLAN_MAX_STAFF;
+
+  const current = await prisma.staff.count({
+    where: { tenantId, status: "ACTIVE", deletedAt: null },
+  });
+
+  return { allowed: current < limit, current, limit };
 }
 
 // ============================================================

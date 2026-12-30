@@ -15,7 +15,7 @@ const PLANS = [
     name: "Starter",
     monthlyPrice: 29,
     yearlyPrice: 290,
-    features: ["1 staff member", "50 bookings/month", "Email reminders", "Basic analytics"],
+    features: ["Up to 8 staff members", "50 bookings/month", "Email reminders", "Basic analytics"],
   },
   {
     plan: "PRO" as SubscriptionPlan,
@@ -23,7 +23,7 @@ const PLANS = [
     monthlyPrice: 79,
     yearlyPrice: 790,
     features: [
-      "Unlimited staff",
+      "Up to 10 staff members",
       "Unlimited bookings",
       "SMS + WhatsApp",
       "Advanced analytics",
@@ -36,7 +36,14 @@ const PLANS = [
     name: "Business",
     monthlyPrice: 149,
     yearlyPrice: 1490,
-    features: ["Everything in Pro", "Public API", "API keys", "White-label", "Priority support"],
+    features: [
+      "Up to 15 staff members",
+      "Everything in Pro",
+      "Public API",
+      "API keys",
+      "White-label",
+      "Priority support",
+    ],
   },
 ];
 
